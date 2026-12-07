@@ -216,6 +216,24 @@
   <data name="FloatSettings_ClearHotKey.Content" xml:space="preserve">
     <value>Clear</value>
   </data>
+  <data name="FloatSettings_StatsChartHeader.Text" xml:space="preserve">
+    <value>Heart-rate chart float window</value>
+  </data>
+  <data name="FloatSettings_StatsChartEnable.Header" xml:space="preserve">
+    <value>Show chart float window</value>
+  </data>
+  <data name="FloatSettings_StatsChartOpacityHeader.Text" xml:space="preserve">
+    <value>Background opacity</value>
+  </data>
+  <data name="FloatSettings_StatsChartLock.Header" xml:space="preserve">
+    <value>Lock position (disable dragging)</value>
+  </data>
+  <data name="FloatSettings_StatsChartClickThrough.Header" xml:space="preserve">
+    <value>Click-through (ignore mouse)</value>
+  </data>
+  <data name="FloatSettings_StatsChartHint.Text" xml:space="preserve">
+    <value>Setting background opacity to 0 makes the panel fully transparent, leaving only text and the curve. With click-through on, the window ignores the mouse, so it cannot be dragged or closed with right-click; turn the option off here to regain control.</value>
+  </data>
   <data name="FloatSettings_Reset.Content" xml:space="preserve">
     <value>Reset to defaults</value>
   </data>
@@ -506,5 +524,131 @@
   </data>
   <data name="VersionInfo_NoValidRelease" xml:space="preserve">
     <value>No valid stable release found</value>
+  </data>
+  <data name="MainWindow_NavStats.Content" xml:space="preserve">
+    <value>Heart Rate Stats</value>
+  </data>
+  <data name="Stats_HeaderText.Text" xml:space="preserve">
+    <value>Heart Rate Trend &amp; Statistics</value>
+  </data>
+  <data name="Stats_DurationLabel.Text" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="Stats_EmptyHint.Text" xml:space="preserve">
+    <value>Click "Start recording" to draw the live heart rate curve here</value>
+  </data>
+  <data name="Stats_CurrentLabel.Text" xml:space="preserve">
+    <value>Current (bpm)</value>
+  </data>
+  <data name="Stats_AverageLabel.Text" xml:space="preserve">
+    <value>Average (bpm)</value>
+  </data>
+  <data name="Stats_MinLabel.Text" xml:space="preserve">
+    <value>Minimum (bpm)</value>
+  </data>
+  <data name="Stats_MaxLabel.Text" xml:space="preserve">
+    <value>Maximum (bpm)</value>
+  </data>
+  <data name="Stats_ChartMaxTag" xml:space="preserve">
+    <value>Max</value>
+  </data>
+  <data name="Stats_ChartMinTag" xml:space="preserve">
+    <value>Min</value>
+  </data>
+  <data name="Stats_BpmUnit.Text" xml:space="preserve">
+    <value>bpm</value>
+  </data>
+  <data name="Stats_Clear.Content" xml:space="preserve">
+    <value>Clear result</value>
+  </data>
+  <data name="Stats_Start" xml:space="preserve">
+    <value>Start recording</value>
+  </data>
+  <data name="Stats_Stop" xml:space="preserve">
+    <value>Stop recording</value>
+  </data>
+  <data name="Stats_Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Stats_Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="Stats_StatusRecording" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="Stats_StatusPaused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="Stats_StatusPausedOffline" xml:space="preserve">
+    <value>Paused · waiting for connection</value>
+  </data>
+  <data name="Stats_StatusFinished" xml:space="preserve">
+    <value>Recording finished</value>
+  </data>
+  <data name="Stats_StatusIdle" xml:space="preserve">
+    <value>Not started</value>
+  </data>
+  <data name="Stats_SampleCount" xml:space="preserve">
+    <value>{0} samples recorded</value>
+  </data>
+  <data name="Stats_DefaultName" xml:space="preserve">
+    <value>Record {0}</value>
+  </data>
+  <data name="Stats_TimeRange" xml:space="preserve">
+    <value>{0} ~ {1}</value>
+  </data>
+  <data name="Stats_RecordSummary" xml:space="preserve">
+    <value>Avg {0} · Min {1} · Max {2} · {3} pts</value>
+  </data>
+  <data name="Stats_RecordEmpty" xml:space="preserve">
+    <value>No samples</value>
+  </data>
+  <data name="Stats_RecordsHeader.Text" xml:space="preserve">
+    <value>Saved records</value>
+  </data>
+  <data name="Stats_RecordsEmpty.Text" xml:space="preserve">
+    <value>No records yet. Finished recordings are saved here.</value>
+  </data>
+  <data name="Stats_View.Content" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="Stats_Continue.Content" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="Stats_Rename.Content" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Stats_Delete.Content" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Stats_RenameTitle" xml:space="preserve">
+    <value>Rename record</value>
+  </data>
+  <data name="Stats_RenameConfirm" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Stats_RenameCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Stats_DeleteTitle" xml:space="preserve">
+    <value>Delete record</value>
+  </data>
+  <data name="Stats_DeleteBody" xml:space="preserve">
+    <value>Delete record "{0}"? This cannot be undone.</value>
+  </data>
+  <data name="Stats_DeleteConfirm" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Stats_LastMinute.Content" xml:space="preserve">
+    <value>Last 60 s</value>
+  </data>
+  <data name="Stats_FloatChart.Header" xml:space="preserve">
+    <value>Chart float window</value>
+  </data>
+  <data name="Tray_StartRecording" xml:space="preserve">
+    <value>Start heart rate recording</value>
+  </data>
+  <data name="Tray_StopRecording" xml:space="preserve">
+    <value>Stop heart rate recording</value>
   </data>
 </root>

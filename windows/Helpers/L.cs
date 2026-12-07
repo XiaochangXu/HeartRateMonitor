@@ -74,6 +74,32 @@ public static class L
     public static string Appearance_Header       => Loc.GetString("Appearance_Header.Text");
     public static string Appearance_RestartHint  => Loc.GetString("Appearance_RestartHint.Text");
 
+    // ── Stats (心率动态曲线统计) ──────────────────────────────────────────
+    public static string Stats_Start            => Loc.GetString("Stats_Start");
+    public static string Stats_Stop             => Loc.GetString("Stats_Stop");
+    public static string Stats_Pause            => Loc.GetString("Stats_Pause");
+    public static string Stats_Resume           => Loc.GetString("Stats_Resume");
+    public static string Stats_StatusRecording  => Loc.GetString("Stats_StatusRecording");
+    public static string Stats_StatusPaused     => Loc.GetString("Stats_StatusPaused");
+    public static string Stats_StatusPausedOffline => Loc.GetString("Stats_StatusPausedOffline");
+    public static string Stats_StatusFinished   => Loc.GetString("Stats_StatusFinished");
+    public static string Stats_StatusIdle       => Loc.GetString("Stats_StatusIdle");
+    public static string Stats_SampleCount      => Loc.GetString("Stats_SampleCount");
+    public static string Stats_DefaultName      => Loc.GetString("Stats_DefaultName");
+    public static string Stats_TimeRange        => Loc.GetString("Stats_TimeRange");
+    public static string Stats_RecordSummary    => Loc.GetString("Stats_RecordSummary");
+    public static string Stats_RecordEmpty      => Loc.GetString("Stats_RecordEmpty");
+    public static string Stats_RenameTitle      => Loc.GetString("Stats_RenameTitle");
+    public static string Stats_RenameConfirm    => Loc.GetString("Stats_RenameConfirm");
+    public static string Stats_RenameCancel     => Loc.GetString("Stats_RenameCancel");
+    public static string Stats_DeleteTitle      => Loc.GetString("Stats_DeleteTitle");
+    public static string Stats_DeleteBody       => Loc.GetString("Stats_DeleteBody");
+    public static string Stats_DeleteConfirm    => Loc.GetString("Stats_DeleteConfirm");
+    public static string Stats_ChartMaxTag      => Loc.GetString("Stats_ChartMaxTag");
+    public static string Stats_ChartMinTag      => Loc.GetString("Stats_ChartMinTag");
+    public static string Tray_StartRecording    => Loc.GetString("Tray_StartRecording");
+    public static string Tray_StopRecording     => Loc.GetString("Tray_StopRecording");
+
     // ── VersionInfo (版本与信息 / 检查更新) ────────────────────────────────
     public static string VersionInfo_CheckingUpdate   => Loc.GetString("VersionInfo_CheckingUpdate");
     public static string VersionInfo_UpdateCheckTitle => Loc.GetString("VersionInfo_UpdateCheckTitle");

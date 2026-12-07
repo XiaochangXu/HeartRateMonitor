@@ -30,6 +30,7 @@ namespace HeartRate.ViewModels
 
         public string ScaleText => $"{Settings.FloatingSize}%";
         public string IconSizeText => $"{Settings.FloatingIconSize}%";
+        public string StatsFloatOpacityText => $"{Settings.StatsFloatOpacity}%";
         public string HotKeyDisplay => Settings.ClickThroughHotKey;
 
         /// <summary>录制热键：由设置页 TextBox.KeyDown 调用。</summary>
@@ -65,6 +66,7 @@ namespace HeartRate.ViewModels
         {
             OnPropertyChanged(nameof(ScaleText));
             OnPropertyChanged(nameof(IconSizeText));
+            OnPropertyChanged(nameof(StatsFloatOpacityText));
             if (e.PropertyName == nameof(FloatWindowSettings.HeartColor))
                 HeartColor = ColorUtil.Parse(Settings.HeartColor);
             if (e.PropertyName == nameof(FloatWindowSettings.ClickThroughHotKey))

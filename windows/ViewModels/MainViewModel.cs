@@ -14,6 +14,7 @@ namespace HeartRate.ViewModels
 
         public DeviceListViewModel DeviceList { get; }
         public HeartRateViewModel HeartRate { get; }
+        public HeartRateStatsViewModel Stats { get; }
         public FloatWindowSettingsViewModel FloatSettings { get; }
         public NetworkSettingsViewModel NetworkSettings { get; }
         public AppearanceSettingsViewModel Appearance { get; }
@@ -31,6 +32,8 @@ namespace HeartRate.ViewModels
             _heartRateService = service;
             DeviceList = new DeviceListViewModel(service, uiDispatcher);
             HeartRate = new HeartRateViewModel(service, uiDispatcher);
+            // 心率动态曲线统计：订阅同一条 HeartRateReceived 链路（蓝牙/局域网通用）
+            Stats = new HeartRateStatsViewModel(service, uiDispatcher);
             FloatSettings = new FloatWindowSettingsViewModel();
 
             // 网络传输：HTTP/WebSocket 服务 + Webhook，按设置自动启停
@@ -59,6 +62,9 @@ namespace HeartRate.ViewModels
             DeviceList.ForceDisconnectRequested = () => HeartRate.ForceDisconnectCommand.Execute(null);
             DeviceList.PropertyChanged += OnDeviceListPropertyChanged;
             HeartRate.PropertyChanged += OnHeartRatePropertyChanged;
+            // 数据源状态同步给统计页：断联自动暂停、恢复后自动续记
+            Stats.NotifySourceState(HeartRate.HasActiveSource);
+            HeartRate.PropertyChanged += OnHeartRateSourceChanged;
             // 自动连接上一次连接的设备：启动扫描发现目标设备时自动连接
             DeviceList.AutoConnectTargetFound += OnAutoConnectTargetFound;
             if (SettingsService.Current.AutoConnectLastDevice
@@ -74,8 +80,10 @@ namespace HeartRate.ViewModels
             // 各 ViewModel 对 Service 长生命周期对象的事件订阅统一退订
             DeviceList.Unsubscribe();
             HeartRate.Unsubscribe();
+            Stats.Unsubscribe();
             DeviceList.PropertyChanged -= OnDeviceListPropertyChanged;
             HeartRate.PropertyChanged -= OnHeartRatePropertyChanged;
+            HeartRate.PropertyChanged -= OnHeartRateSourceChanged;
             DeviceList.AutoConnectTargetFound -= OnAutoConnectTargetFound;
 
             _webhookService.Dispose();
@@ -102,6 +110,16 @@ namespace HeartRate.ViewModels
         /// <summary>局域网手机断开 → 清除首页数据源。</summary>
         private void OnLanPhoneDisconnected(string deviceId)
             => HeartRate.ClearLanSource();
+
+        /// <summary>数据源活跃状态变化 → 通知统计页（断联自动暂停 / 恢复自动续记）。</summary>
+        private void OnHeartRateSourceChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(HeartRateViewModel.IsConnected)
+                || e.PropertyName == nameof(HeartRateViewModel.IsLanConnected))
+            {
+                Stats.NotifySourceState(HeartRate.HasActiveSource);
+            }
+        }
 
         private void OnDeviceListPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {

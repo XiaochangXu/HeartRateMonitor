@@ -158,6 +158,63 @@
                     </StackPanel>
                 </Border>
 
+                <!-- ── 心率折线图悬浮窗 ───────────────────────────────────── -->
+                <Border Background="{ThemeResource LayerFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{ThemeResource OverlayCornerRadius}"
+                        Padding="20">
+                    <StackPanel Spacing="12">
+                        <TextBlock x:Uid="FloatSettings_StatsChartHeader"
+                                   Text="心率折线图悬浮窗"
+                                   FontWeight="SemiBold" />
+
+                        <ToggleSwitch x:Uid="FloatSettings_StatsChartEnable"
+                                      IsOn="{x:Bind ViewModel.Settings.StatsFloatEnabled, Mode=TwoWay}"
+                                      OnContent=""
+                                      OffContent="" />
+
+                        <!-- 灰底不透明度：0 = 完全透明，只剩文字与折线 -->
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="110" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="48" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Uid="FloatSettings_StatsChartOpacityHeader"
+                                       Text="灰底不透明度"
+                                       Grid.Column="0"
+                                       VerticalAlignment="Center" />
+                            <Slider Grid.Column="1"
+                                    Minimum="0"
+                                    Maximum="100"
+                                    StepFrequency="1"
+                                    Value="{x:Bind ViewModel.Settings.StatsFloatOpacity, Mode=TwoWay}" />
+                            <TextBlock Grid.Column="2"
+                                       Text="{x:Bind ViewModel.StatsFloatOpacityText, Mode=OneWay}"
+                                       TextAlignment="Right"
+                                       VerticalAlignment="Center"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </Grid>
+
+                        <ToggleSwitch x:Uid="FloatSettings_StatsChartLock"
+                                      IsOn="{x:Bind ViewModel.Settings.StatsFloatLockPosition, Mode=TwoWay}"
+                                      OnContent=""
+                                      OffContent="" />
+
+                        <ToggleSwitch x:Uid="FloatSettings_StatsChartClickThrough"
+                                      IsOn="{x:Bind ViewModel.Settings.StatsFloatClickThrough, Mode=TwoWay}"
+                                      OnContent=""
+                                      OffContent="" />
+
+                        <TextBlock x:Uid="FloatSettings_StatsChartHint"
+                                   Text="灰底不透明度设为 0 时底板完全透明，只保留文字与折线。开启鼠标穿透后悬浮窗不响应鼠标，无法拖动也无法右键关闭，只能在此处关闭该选项。"
+                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
                 <!-- ── 重置为默认值 ──────────────────────────────────────── -->
                 <Button x:Uid="FloatSettings_Reset"
                         Content="重置为默认值"

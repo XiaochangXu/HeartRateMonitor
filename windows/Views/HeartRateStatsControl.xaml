@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<UserControl x:Class="HeartRate.Views.HeartRateStatsControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:models="using:HeartRate.Models"
+             mc:Ignorable="d"
+             d:DesignWidth="900"
+             d:DesignHeight="700">
+
+    <Grid Padding="12,12,12,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ── 标题 + 记录状态 + 时长（固定在顶部）────────────────────────── -->
+        <Grid Grid.Row="0"
+              Margin="0,0,0,10"
+              ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0"
+                        Orientation="Vertical"
+                        Spacing="2">
+                <TextBlock x:Uid="Stats_HeaderText"
+                           Text="心率动态曲线统计"
+                           FontSize="18"
+                           FontWeight="SemiBold" />
+                <StackPanel Orientation="Horizontal"
+                            Spacing="6">
+                    <Ellipse Width="8"
+                             Height="8"
+                             Fill="{x:Bind ViewModel.IsRecording, Mode=OneWay, Converter={StaticResource RunningStatusBrushConverter}}"
+                             VerticalAlignment="Center" />
+                    <TextBlock Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
+                               FontSize="13"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="{x:Bind ViewModel.DisplayTitle, Mode=OneWay}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="6"
+                        VerticalAlignment="Center">
+                <TextBlock x:Uid="Stats_DurationLabel"
+                           Text="时长"
+                           FontSize="13"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="{x:Bind ViewModel.DurationText, Mode=OneWay}"
+                           FontSize="15"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <!-- ── 控制栏：开始/结束、暂停/续记（固定可见）─────────────────────── -->
+        <Grid Grid.Row="1"
+              Margin="0,0,0,10"
+              ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0"
+                        Orientation="Horizontal"
+                        Spacing="10">
+                <Button MinWidth="112"
+                        Content="{x:Bind ViewModel.ToggleButtonContent, Mode=OneWay}"
+                        Command="{x:Bind ViewModel.ToggleRecordingCommand}" />
+                <Button MinWidth="92"
+                        Content="{x:Bind ViewModel.PauseButtonContent, Mode=OneWay}"
+                        IsEnabled="{x:Bind ViewModel.HasSession, Mode=OneWay}"
+                        Command="{x:Bind ViewModel.TogglePauseCommand}" />
+                <ToggleButton x:Uid="Stats_LastMinute"
+                              Content="最近 60 秒"
+                              IsChecked="{x:Bind ViewModel.ShowLastMinute, Mode=TwoWay}"
+                              VerticalAlignment="Center" />
+            </StackPanel>
+
+            <TextBlock Grid.Column="1"
+                       Text="{x:Bind ViewModel.SampleCountText, Mode=OneWay}"
+                       FontSize="13"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       HorizontalAlignment="Right"
+                       VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- ── 可滚动内容：曲线 + 统计卡片 + 历史记录 ─────────────────────── -->
+        <ScrollView Grid.Row="2"
+                    VerticalScrollBarVisibility="Auto">
+            <StackPanel Orientation="Vertical"
+                        Spacing="12">
+
+                <!-- 动态曲线 -->
+                <Border Height="230"
+                        Background="{ThemeResource LayerFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{ThemeResource OverlayCornerRadius}">
+                    <Grid>
+                        <Canvas x:Name="ChartCanvas"
+                                SizeChanged="OnChartSizeChanged" />
+                        <TextBlock x:Uid="Stats_EmptyHint"
+                                   Text="点击「开始记录」后，此处实时绘制心率动态曲线"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Margin="24,0"
+                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                   Visibility="{x:Bind ViewModel.HasSamples, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
+                    </Grid>
+                </Border>
+
+                <!-- 统计卡片：记录中显示当前 + 平均；结束后补上最低 / 最高 -->
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0"
+                            Background="{ThemeResource LayerFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{ThemeResource OverlayCornerRadius}"
+                            Padding="10,8">
+                        <StackPanel Orientation="Vertical"
+                                    Spacing="2">
+                            <TextBlock x:Uid="Stats_CurrentLabel"
+                                       Text="当前心率"
+                                       FontSize="11"
+                                       TextWrapping="Wrap"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.CurrentText, Mode=OneWay}"
+                                       FontSize="24"
+                                       FontWeight="Bold" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="1"
+                            Background="{ThemeResource LayerFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{ThemeResource OverlayCornerRadius}"
+                            Padding="10,8">
+                        <StackPanel Orientation="Vertical"
+                                    Spacing="2">
+                            <TextBlock x:Uid="Stats_AverageLabel"
+                                       Text="平均心率"
+                                       FontSize="11"
+                                       TextWrapping="Wrap"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.AverageText, Mode=OneWay}"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource HeartBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2"
+                            Background="{ThemeResource LayerFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{ThemeResource OverlayCornerRadius}"
+                            Padding="10,8">
+                        <StackPanel Orientation="Vertical"
+                                    Spacing="2">
+                            <TextBlock x:Uid="Stats_MinLabel"
+                                       Text="最低心率"
+                                       FontSize="11"
+                                       TextWrapping="Wrap"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.MinText, Mode=OneWay}"
+                                       FontSize="24"
+                                       FontWeight="Bold" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="3"
+                            Background="{ThemeResource LayerFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{ThemeResource OverlayCornerRadius}"
+                            Padding="10,8">
+                        <StackPanel Orientation="Vertical"
+                                    Spacing="2">
+                            <TextBlock x:Uid="Stats_MaxLabel"
+                                       Text="最高心率"
+                                       FontSize="11"
+                                       TextWrapping="Wrap"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.MaxText, Mode=OneWay}"
+                                       FontSize="24"
+                                       FontWeight="Bold" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- 历史记录管理 -->
+                <TextBlock x:Uid="Stats_RecordsHeader"
+                           Text="历史记录"
+                           FontSize="15"
+                           FontWeight="SemiBold" />
+
+                <TextBlock x:Uid="Stats_RecordsEmpty"
+                           Text="暂无记录，结束记录后会自动保存到这里"
+                           FontSize="13"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                           Visibility="{x:Bind ViewModel.HasRecords, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
+
+                <ListView x:Name="RecordsList"
+                          ItemsSource="{x:Bind ViewModel.Records, Mode=OneWay}"
+                          SelectionMode="None"
+                          IsItemClickEnabled="False">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="models:HeartRateRecord">
+                            <Grid Padding="2,6"
+                                  ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0"
+                                            Orientation="Vertical"
+                                            Spacing="2">
+                                    <TextBlock Text="{x:Bind DisplayName, Mode=OneWay}"
+                                               FontSize="14"
+                                               FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{x:Bind TimeRangeText, Mode=OneWay}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Text="{x:Bind SummaryText, Mode=OneWay}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1"
+                                            Orientation="Horizontal"
+                                            Spacing="6"
+                                            VerticalAlignment="Center">
+                                    <Button x:Uid="Stats_View"
+                                            Content="查看"
+                                            Tag="{x:Bind Id}"
+                                            Click="OnViewRecordClick" />
+                                    <Button x:Uid="Stats_Continue"
+                                            Content="续记"
+                                            Tag="{x:Bind Id}"
+                                            Click="OnContinueRecordClick" />
+                                    <Button x:Uid="Stats_Rename"
+                                            Content="重命名"
+                                            Tag="{x:Bind Id}"
+                                            Click="OnRenameRecordClick" />
+                                    <Button x:Uid="Stats_Delete"
+                                            Content="删除"
+                                            Tag="{x:Bind Id}"
+                                            Click="OnDeleteRecordClick" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </StackPanel>
+        </ScrollView>
+    </Grid>
+</UserControl>

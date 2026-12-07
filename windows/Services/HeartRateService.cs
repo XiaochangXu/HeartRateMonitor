@@ -67,8 +67,74 @@ public sealed class HeartRateService : IDisposable
     public bool IsConnected => _device?.ConnectionStatus == BluetoothConnectionStatus.Connected;
 
     /// <summary>外部数据源（如局域网传输收到的手机推送）触发心率更新。
-    /// 走和 BLE 同一条 HeartRateReceived 链路，首页卡片和悬浮窗自动刷新。</summary>
-    public void RaiseHeartRateReceived(int bpm) => HeartRateReceived?.Invoke(this, bpm);
+    /// 走和 BLE 同一条 HeartRateReceived 链路，首页卡片和悬浮窗自动刷新。
+    /// 无效值（超出生理范围、孤立的极端跳变）直接丢弃，不触发事件。</summary>
+    public void RaiseHeartRateReceived(int bpm)
+    {
+        if (AcceptReading(bpm)) HeartRateReceived?.Invoke(this, bpm);
+    }
+
+    /// <summary>
+    /// 生理合理范围：低于 25 / 高于 220 bpm 一律视为无效读数
+    /// （设备未佩戴、错包时常见 0、1、255 等值），在数据入口丢弃。
+    /// </summary>
+    public static bool IsValidHeartRate(int bpm) => bpm >= 25 && bpm <= 220;
+
+    /// <summary>单次跳变超过该幅度视为可疑，需要连续两个一致的读数才认定是真实变化。</summary>
+    private const int ExtremeJump = 60;
+
+    private int _lastAcceptedBpm;
+    private int _pendingBpm;
+    private int _pendingCount;
+
+    /// <summary>
+    /// 读数准入：先做范围校验，再过滤"孤立的极端跳变"。
+    /// 真实心率不会在 1 秒内跳变 60 bpm 以上，这类单点通常是错包或未佩戴时的无效值，
+    /// 若直接放行会让界面与曲线出现毫无意义的尖峰。
+    /// </summary>
+    private bool AcceptReading(int bpm)
+    {
+        if (!IsValidHeartRate(bpm)) return false;
+
+        if (_lastAcceptedBpm == 0)
+        {
+            _lastAcceptedBpm = bpm;
+            _pendingCount = 0;
+            return true;
+        }
+
+        if (Math.Abs(bpm - _lastAcceptedBpm) <= ExtremeJump)
+        {
+            _lastAcceptedBpm = bpm;
+            _pendingCount = 0;
+            return true;
+        }
+
+        // 疑似跳变：连续两个相近的新读数才接受（真实且持续的变化），否则丢弃该点
+        if (_pendingCount > 0 && Math.Abs(bpm - _pendingBpm) <= 10)
+        {
+            _pendingCount++;
+            if (_pendingCount >= 2)
+            {
+                _lastAcceptedBpm = bpm;
+                _pendingCount = 0;
+                return true;
+            }
+            return false;
+        }
+
+        _pendingBpm = bpm;
+        _pendingCount = 1;
+        return false;
+    }
+
+    /// <summary>数据源断开时重置跳变过滤状态，避免重连后的第一个读数被误判。</summary>
+    private void ResetReadingFilter()
+    {
+        _lastAcceptedBpm = 0;
+        _pendingBpm = 0;
+        _pendingCount = 0;
+    }
 
     // ---------------- 扫描 ----------------
 
@@ -299,6 +365,7 @@ public sealed class HeartRateService : IDisposable
 
     public void Disconnect()
     {
+        ResetReadingFilter();
         if (_hrCharacteristic is not null)
         {
             _hrCharacteristic.ValueChanged -= OnHeartRateValueChanged;
@@ -323,7 +390,7 @@ public sealed class HeartRateService : IDisposable
         var bytes = new byte[reader.UnconsumedBufferLength];
         reader.ReadBytes(bytes);
         var hr = ParseHeartRate(bytes);
-        if (hr is not null)
+        if (hr is not null && AcceptReading(hr.Value))
             HeartRateReceived?.Invoke(this, hr.Value);
     }
 

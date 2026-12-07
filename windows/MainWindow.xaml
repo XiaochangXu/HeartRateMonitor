@@ -69,6 +69,12 @@
                             <FontIcon Glyph="&#xE713;" />
                         </NavigationViewItem.Icon>
                     </NavigationViewItem>
+                    <NavigationViewItem x:Uid="MainWindow_NavStats"
+                                        Tag="stats">
+                        <NavigationViewItem.Icon>
+                            <FontIcon Glyph="&#xE9D9;" />
+                        </NavigationViewItem.Icon>
+                    </NavigationViewItem>
                     <NavigationViewItem x:Uid="MainWindow_NavAppearance"
                                         Tag="appearance">
                         <NavigationViewItem.Icon>
@@ -119,6 +125,10 @@
                     <views:AppSettingsControl x:Name="AppSettingsContent"
                                               Visibility="Collapsed"
                                               ViewModel="{x:Bind ViewModel.AppSettings, Mode=OneTime}" />
+
+                    <views:HeartRateStatsControl x:Name="StatsContent"
+                                                 Visibility="Collapsed"
+                                                 ViewModel="{x:Bind ViewModel.Stats, Mode=OneTime}" />
 
                     <views:FloatWindowSettingsControl x:Name="FloatSettingsContent"
                                                       Visibility="Collapsed"

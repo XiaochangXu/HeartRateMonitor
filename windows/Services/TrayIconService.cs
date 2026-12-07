@@ -23,8 +23,9 @@ public static class TrayIconService
     private const uint LR_LOADFROMFILE = 0x10;
 
     private const uint MF_STRING = 0x0;
+    private const uint MF_SEPARATOR = 0x0800;
     private const uint TPM_RETURNCMD = 0x0100, TPM_RIGHTBUTTON = 0x0002, TPM_BOTTOMALIGN = 0x0020;
-    private const int MI_SHOW = 1, MI_EXIT = 2;
+    private const int MI_SHOW = 1, MI_EXIT = 2, MI_RECORD_TOGGLE = 3;
     private const nint IDI_APPLICATION = 32512;
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -92,6 +93,12 @@ public static class TrayIconService
     private static string _iconPath = "";
     private static Action? _onShow;
     private static Action? _onExit;
+
+    /// <summary>托盘菜单「开始/结束记录」文案提供者（每次弹菜单时取最新状态）。</summary>
+    public static Func<string>? RecordingMenuTextProvider;
+
+    /// <summary>托盘菜单「开始/结束记录」动作（与主界面统计页共用同一条命令）。</summary>
+    public static Action? OnToggleRecording;
 
     public static bool IsVisible => _added;
 
@@ -177,6 +184,14 @@ public static class TrayIconService
         if (menu == 0) return;
 
         AppendMenuW(menu, MF_STRING, (nint)MI_SHOW, Loc.GetString("Tray_ShowMainWindow"));
+        // 心率记录开关：文案随记录状态在"开始记录/结束记录"间切换
+        var recordText = RecordingMenuTextProvider?.Invoke();
+        if (!string.IsNullOrEmpty(recordText) && OnToggleRecording is not null)
+        {
+            AppendMenuW(menu, MF_SEPARATOR, 0, string.Empty);
+            AppendMenuW(menu, MF_STRING, (nint)MI_RECORD_TOGGLE, recordText);
+        }
+        AppendMenuW(menu, MF_SEPARATOR, 0, string.Empty);
         AppendMenuW(menu, MF_STRING, (nint)MI_EXIT, Loc.GetString("Tray_Exit"));
 
         GetCursorPos(out var pt);
@@ -188,6 +203,7 @@ public static class TrayIconService
         DestroyMenu(menu);
 
         if (id == MI_SHOW) _onShow?.Invoke();
+        else if (id == MI_RECORD_TOGGLE) OnToggleRecording?.Invoke();
         else if (id == MI_EXIT) _onExit?.Invoke();
     }
 }
