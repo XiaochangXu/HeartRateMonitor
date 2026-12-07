@@ -573,7 +573,8 @@ public sealed partial class MainWindow : Window
     private void SetupHotKey()
     {
         var hwnd = WindowNative.GetWindowHandle(this);
-        SetWindowSubclass(hwnd, _subclassProc, (UIntPtr)1, IntPtr.Zero);
+        if (!SetWindowSubclass(hwnd, _subclassProc, (UIntPtr)1, IntPtr.Zero))
+            TrayIconService.Diag($"SetWindowSubclass 失败 hwnd=0x{(long)hwnd:X} err={Marshal.GetLastWin32Error()}");
         RegisterCurrentHotKey();
         SettingsService.Changed += OnSettingsChangedForHotKey;
     }
