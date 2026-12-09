@@ -216,6 +216,24 @@
   <data name="FloatSettings_ClearHotKey.Content" xml:space="preserve">
     <value>清除</value>
   </data>
+  <data name="FloatSettings_StatsChartHeader.Text" xml:space="preserve">
+    <value>心率折线图悬浮窗</value>
+  </data>
+  <data name="FloatSettings_StatsChartEnable.Header" xml:space="preserve">
+    <value>开启折线图悬浮窗</value>
+  </data>
+  <data name="FloatSettings_StatsChartOpacityHeader.Text" xml:space="preserve">
+    <value>灰底不透明度</value>
+  </data>
+  <data name="FloatSettings_StatsChartLock.Header" xml:space="preserve">
+    <value>禁止拖动（固定位置）</value>
+  </data>
+  <data name="FloatSettings_StatsChartClickThrough.Header" xml:space="preserve">
+    <value>鼠标穿透（不响应鼠标）</value>
+  </data>
+  <data name="FloatSettings_StatsChartHint.Text" xml:space="preserve">
+    <value>灰底不透明度设为 0 时底板完全透明，只保留文字与折线。开启鼠标穿透后悬浮窗不响应鼠标，无法拖动也无法右键关闭，只能在此处关闭该选项。</value>
+  </data>
   <data name="FloatSettings_Reset.Content" xml:space="preserve">
     <value>重置为默认值</value>
   </data>
@@ -506,5 +524,131 @@
   </data>
   <data name="VersionInfo_NoValidRelease" xml:space="preserve">
     <value>未找到有效的正式 Release</value>
+  </data>
+  <data name="MainWindow_NavStats.Content" xml:space="preserve">
+    <value>心率统计</value>
+  </data>
+  <data name="Stats_HeaderText.Text" xml:space="preserve">
+    <value>心率动态曲线统计</value>
+  </data>
+  <data name="Stats_DurationLabel.Text" xml:space="preserve">
+    <value>时长</value>
+  </data>
+  <data name="Stats_EmptyHint.Text" xml:space="preserve">
+    <value>点击「开始记录」后，此处实时绘制心率动态曲线</value>
+  </data>
+  <data name="Stats_CurrentLabel.Text" xml:space="preserve">
+    <value>当前心率 (bpm)</value>
+  </data>
+  <data name="Stats_AverageLabel.Text" xml:space="preserve">
+    <value>平均心率 (bpm)</value>
+  </data>
+  <data name="Stats_MinLabel.Text" xml:space="preserve">
+    <value>最低心率 (bpm)</value>
+  </data>
+  <data name="Stats_MaxLabel.Text" xml:space="preserve">
+    <value>最高心率 (bpm)</value>
+  </data>
+  <data name="Stats_ChartMaxTag" xml:space="preserve">
+    <value>最高</value>
+  </data>
+  <data name="Stats_ChartMinTag" xml:space="preserve">
+    <value>最低</value>
+  </data>
+  <data name="Stats_BpmUnit.Text" xml:space="preserve">
+    <value>bpm</value>
+  </data>
+  <data name="Stats_Clear.Content" xml:space="preserve">
+    <value>清空结果</value>
+  </data>
+  <data name="Stats_Start" xml:space="preserve">
+    <value>开始记录</value>
+  </data>
+  <data name="Stats_Stop" xml:space="preserve">
+    <value>结束记录</value>
+  </data>
+  <data name="Stats_Pause" xml:space="preserve">
+    <value>暂停</value>
+  </data>
+  <data name="Stats_Resume" xml:space="preserve">
+    <value>继续记录</value>
+  </data>
+  <data name="Stats_StatusRecording" xml:space="preserve">
+    <value>记录中</value>
+  </data>
+  <data name="Stats_StatusPaused" xml:space="preserve">
+    <value>已暂停</value>
+  </data>
+  <data name="Stats_StatusPausedOffline" xml:space="preserve">
+    <value>已暂停 · 等待重连</value>
+  </data>
+  <data name="Stats_StatusFinished" xml:space="preserve">
+    <value>记录结束</value>
+  </data>
+  <data name="Stats_StatusIdle" xml:space="preserve">
+    <value>未开始</value>
+  </data>
+  <data name="Stats_SampleCount" xml:space="preserve">
+    <value>已记录 {0} 个采样点</value>
+  </data>
+  <data name="Stats_DefaultName" xml:space="preserve">
+    <value>记录 {0}</value>
+  </data>
+  <data name="Stats_TimeRange" xml:space="preserve">
+    <value>{0} ~ {1}</value>
+  </data>
+  <data name="Stats_RecordSummary" xml:space="preserve">
+    <value>平均 {0} · 最低 {1} · 最高 {2} · {3} 点</value>
+  </data>
+  <data name="Stats_RecordEmpty" xml:space="preserve">
+    <value>暂无采样数据</value>
+  </data>
+  <data name="Stats_RecordsHeader.Text" xml:space="preserve">
+    <value>历史记录</value>
+  </data>
+  <data name="Stats_RecordsEmpty.Text" xml:space="preserve">
+    <value>暂无记录，结束记录后会自动保存到这里</value>
+  </data>
+  <data name="Stats_View.Content" xml:space="preserve">
+    <value>查看</value>
+  </data>
+  <data name="Stats_Continue.Content" xml:space="preserve">
+    <value>续记</value>
+  </data>
+  <data name="Stats_Rename.Content" xml:space="preserve">
+    <value>重命名</value>
+  </data>
+  <data name="Stats_Delete.Content" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="Stats_RenameTitle" xml:space="preserve">
+    <value>重命名记录</value>
+  </data>
+  <data name="Stats_RenameConfirm" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="Stats_RenameCancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Stats_DeleteTitle" xml:space="preserve">
+    <value>删除记录</value>
+  </data>
+  <data name="Stats_DeleteBody" xml:space="preserve">
+    <value>确定删除记录「{0}」吗？删除后无法恢复。</value>
+  </data>
+  <data name="Stats_DeleteConfirm" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="Stats_LastMinute.Content" xml:space="preserve">
+    <value>最近 60 秒</value>
+  </data>
+  <data name="Stats_FloatChart.Header" xml:space="preserve">
+    <value>折线图悬浮窗</value>
+  </data>
+  <data name="Tray_StartRecording" xml:space="preserve">
+    <value>开始记录心率</value>
+  </data>
+  <data name="Tray_StopRecording" xml:space="preserve">
+    <value>结束记录心率</value>
   </data>
 </root>

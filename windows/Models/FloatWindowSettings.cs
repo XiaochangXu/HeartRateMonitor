@@ -22,6 +22,41 @@ public partial class FloatWindowSettings : ObservableObject
     public int WindowWidth { get; set; }
     public int WindowHeight { get; set; }
 
+    // ── 心率折线图悬浮窗 ─────────────────────────────────────────────────
+    /// <summary>折线图悬浮窗位置（由 StatsChartWindow 直接写）。</summary>
+    public bool HasStatsFloatPosition { get; set; }
+    public int StatsFloatX { get; set; }
+    public int StatsFloatY { get; set; }
+
+    /// <summary>折线图悬浮窗缩放比例（百分比，40~300）。</summary>
+    [ObservableProperty]
+    private int _statsFloatSize = 100;
+
+    /// <summary>是否显示心率折线图悬浮窗。</summary>
+    [ObservableProperty]
+    private bool _statsFloatEnabled = false;
+
+    /// <summary>
+    /// 折线图悬浮窗灰底不透明度（百分比，0~100）。0 表示底板完全透明，
+    /// 只保留文字与折线。
+    /// </summary>
+    [ObservableProperty]
+    private int _statsFloatOpacity = DefaultStatsFloatOpacity;
+
+    /// <summary>禁止拖动折线图悬浮窗（位置固定）。</summary>
+    [ObservableProperty]
+    private bool _statsFloatLockPosition = false;
+
+    /// <summary>
+    /// 折线图悬浮窗鼠标穿透：窗口不响应鼠标，点击落到下方窗口。
+    /// 开启后无法拖动，也无法右键关闭，只能在设置页关闭该选项。
+    /// </summary>
+    [ObservableProperty]
+    private bool _statsFloatClickThrough = false;
+
+    /// <summary>折线图悬浮窗灰底不透明度默认值（与 GPU-Z 风格面板观感一致）。</summary>
+    public const int DefaultStatsFloatOpacity = 78;
+
     // ── 网络传输（HTTP/WebSocket 服务 + Webhook）──────────────────────────
     // 旧 settings.json 没有该字段时反序列化保留默认实例，向后兼容。
     public NetworkSettings Network { get; set; } = new();
@@ -202,4 +237,22 @@ public partial class FloatWindowSettings : ObservableObject
         HeartColor = string.IsNullOrWhiteSpace(value) ? "#EB3C50" : value;
         SettingsService.Save();
     }
+
+    partial void OnStatsFloatSizeChanged(int value)
+    {
+        StatsFloatSize = Math.Clamp(value, 40, 300);
+        SettingsService.Save();
+    }
+
+    partial void OnStatsFloatEnabledChanged(bool value) => SettingsService.Save();
+
+    partial void OnStatsFloatOpacityChanged(int value)
+    {
+        StatsFloatOpacity = Math.Clamp(value, 0, 100);
+        SettingsService.Save();
+    }
+
+    partial void OnStatsFloatLockPositionChanged(bool value) => SettingsService.Save();
+
+    partial void OnStatsFloatClickThroughChanged(bool value) => SettingsService.Save();
 }

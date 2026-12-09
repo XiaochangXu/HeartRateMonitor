@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using HeartRate.Helpers;
+using HeartRate.Models;
 using HeartRate.Services;
 using HeartRate.Windows;
 using Microsoft.UI;
@@ -21,6 +22,7 @@ public sealed partial class MainWindow : Window
     private readonly FrameworkElement _rootElement;
     private readonly DispatcherQueue _uiDispatcher;
     private FloatWindow? _floatWindow;
+    private StatsChartWindow? _statsChartWindow;
 
     // ── 全局热键（SetWindowSubclass 拦截 WM_HOTKEY + RegisterHotKey）─────
     private const uint WM_HOTKEY = 0x0312;
@@ -28,9 +30,49 @@ public sealed partial class MainWindow : Window
     private static readonly SUBCLASSPROC _subclassProc = SubclassProc;
     private string? _registeredHotKey;
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromPoint(POINT pt, uint dwFlags);
+
+    [DllImport("shcore.dll")]
+    private static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
+
+    private const uint MONITOR_DEFAULTTONEAREST = 2;
+    private const int MDT_EFFECTIVE_DPI = 0;
+
+    /// <summary>取指定屏幕坐标所在显示器的有效 DPI 缩放系数（失败返回 0）。</summary>
+    private static float GetDpiForPoint(int x, int y)
+    {
+        try
+        {
+            var hmon = MonitorFromPoint(new POINT { X = x, Y = y }, MONITOR_DEFAULTTONEAREST);
+            if (hmon == IntPtr.Zero) return 0f;
+            if (GetDpiForMonitor(hmon, MDT_EFFECTIVE_DPI, out uint dx, out _) != 0) return 0f;
+            return dx / 96f;
+        }
+        catch { return 0f; }
+    }
+
     // ── 隐藏到托盘 ───────────────────────────────────────────────────────
     private const uint WM_APP_TRAY = 0x8000 + 1; // 与 TrayIconService.WM_APP_TRAY 保持一致
     private bool _exitRequested; // 托盘菜单"退出"置位：Close() 时走真正退出而非隐藏
+
+    // ── 最小窗口尺寸（物理像素，RestoreWindowBounds 中按 DPI 计算）──────────
+    private const uint WM_GETMINMAXINFO = 0x0024;
+    private static int _minTrackWidth;
+    private static int _minTrackHeight;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT { public int X; public int Y; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MINMAXINFO
+    {
+        public POINT ptReserved;
+        public POINT ptMaxSize;
+        public POINT ptMaxPosition;
+        public POINT ptMinTrackSize;
+        public POINT ptMaxTrackSize;
+    }
 
     private delegate IntPtr SUBCLASSPROC(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam,
                                          UIntPtr uIdSubclass, IntPtr dwRefData);
@@ -94,6 +136,13 @@ public sealed partial class MainWindow : Window
         ViewModel.HeartRate.FloatWindowVisibilityRequested += OnFloatWindowVisibilityRequested;
         ViewModel.HeartRate.PropertyChanged += OnHeartRatePropertyChanged;
 
+        // 心率折线图悬浮窗：显示/隐藏请求 + 实时采样推送
+        ViewModel.Stats.StatsFloatVisibilityRequested += OnStatsFloatVisibilityRequested;
+        ViewModel.Stats.LiveSampleAdded += OnStatsLiveSampleAdded;
+        ViewModel.Stats.IsStatsFloatVisible = SettingsService.Current.StatsFloatEnabled;
+        // 设置页直接改 StatsFloatEnabled 时同步显示/隐藏悬浮窗
+        SettingsService.Current.PropertyChanged += OnFloatSettingsPropertyChanged;
+
         NavView.SelectedItem = NavView.MenuItems[0];
 
         Closed += OnClosed;
@@ -105,6 +154,11 @@ public sealed partial class MainWindow : Window
         // 隐藏到托盘：按当前设置创建托盘图标，并随设置变更同步
         SyncTrayIcon();
         SettingsService.Changed += OnSettingsChangedForTray;
+
+        // 托盘右键菜单「开始/结束记录」：与主界面"心率统计"页共用同一条命令，
+        // 回调来自窗口子类化过程（UI 线程），可直接执行命令。
+        TrayIconService.OnToggleRecording = () => ViewModel.Stats.ToggleRecordingCommand.Execute(null);
+        TrayIconService.RecordingMenuTextProvider = () => ViewModel.Stats.TrayRecordingMenuText;
 
         // 启动后自动开始持续扫描：发现设备→显示提示→点击连接后停止
         ViewModel.DeviceList.AutoStartScan();
@@ -197,6 +251,7 @@ public sealed partial class MainWindow : Window
         var tag = (args.SelectedItem as NavigationViewItem)?.Tag as string;
         HomeContent.Visibility = tag == "home" ? Visibility.Visible : Visibility.Collapsed;
         AppSettingsContent.Visibility = tag == "appSettings" ? Visibility.Visible : Visibility.Collapsed;
+        StatsContent.Visibility = tag == "stats" ? Visibility.Visible : Visibility.Collapsed;
         FloatSettingsContent.Visibility = tag == "floatSettings" ? Visibility.Visible : Visibility.Collapsed;
         NetworkContent.Visibility = tag == "network" ? Visibility.Visible : Visibility.Collapsed;
         AppearanceContent.Visibility = tag == "appearance" ? Visibility.Visible : Visibility.Collapsed;
@@ -257,6 +312,77 @@ public sealed partial class MainWindow : Window
             _floatWindow.UpdateHeartRate(hr);
         else
             _floatWindow.ClearHeartRate();
+    }
+
+    // ── 心率折线图悬浮窗 ──────────────────────────────────────────────────
+
+    private void OnStatsFloatVisibilityRequested(object? sender, bool visible)
+    {
+        SettingsService.Current.StatsFloatEnabled = visible;
+        if (visible)
+        {
+            try
+            {
+                if (_statsChartWindow is null)
+                {
+                    _statsChartWindow = new StatsChartWindow();
+                    _statsChartWindow.ClosedByUser += OnStatsChartClosedByUser;
+                }
+                _statsChartWindow.Show();
+                PushStatsToChart();
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    var dir = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "HeartRate");
+                    Directory.CreateDirectory(dir);
+                    File.AppendAllText(Path.Combine(dir, "startup.log"),
+                        $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] 折线图悬浮窗创建失败: {ex}\n\n");
+                }
+                catch { }
+                _statsChartWindow = null;
+                ViewModel.Stats.IsStatsFloatVisible = false;
+            }
+        }
+        else
+        {
+            _statsChartWindow?.Close();
+            _statsChartWindow = null;
+        }
+    }
+
+    /// <summary>实时心率刷新 → 推送最近 60 秒曲线、当前值与本次全程最值到悬浮窗。</summary>
+    private void OnStatsLiveSampleAdded(object? sender, EventArgs e)
+    {
+        if (_statsChartWindow is null) return;
+        PushStatsToChart();
+    }
+
+    /// <summary>设置页改动折线图悬浮窗开关时，同步显示/隐藏。</summary>
+    private void OnFloatSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(FloatWindowSettings.StatsFloatEnabled)) return;
+        ViewModel.Stats.IsStatsFloatVisible = SettingsService.Current.StatsFloatEnabled;
+    }
+
+    /// <summary>用户右键关闭折线图悬浮窗：同步关闭设置开关，避免设置与实际状态不一致。</summary>
+    private void OnStatsChartClosedByUser(object? sender, EventArgs e)
+    {
+        if (_statsChartWindow is not null)
+        {
+            _statsChartWindow.ClosedByUser -= OnStatsChartClosedByUser;
+            _statsChartWindow = null;
+        }
+        ViewModel.Stats.IsStatsFloatVisible = false;
+    }
+
+    private void PushStatsToChart()
+    {
+        var stats = ViewModel.Stats;
+        _statsChartWindow?.Update(stats.GetLiveSamples(), stats.CurrentBpm, stats.SessionMin, stats.SessionMax);
     }
 
     private void OnRootElementActualThemeChanged(FrameworkElement sender, object args)
@@ -338,10 +464,38 @@ public sealed partial class MainWindow : Window
 
     private void RestoreWindowBounds()
     {
-        const int defaultWidth = 980;
-        const int defaultHeight = 600;
+        // 默认尺寸按逻辑像素给出，再按当前 DPI 换算成物理像素：
+        // 高分屏（如 175% 缩放）下旧实现把 980×600 当物理像素用，实际只有 560×343 逻辑像素，
+        // "心率统计"页的曲线/统计卡片/历史记录会被挤出可视区域。
+        const double defaultWidthDip = 1040;
+        const double defaultHeightDip = 720;
+        // 恢复上次尺寸时也不低于该下限（逻辑像素），避免小窗口遮挡控件
+        const double minWidthDip = 940;
+        const double minHeightDip = 640;
+
         var s = SettingsService.Current;
         var work = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
+
+        // AppWindow 的 MoveAndResize 使用物理像素。窗口尚未显示/未定位时 GetDpiForWindow 可能返回 96，
+        // 因此按"窗口将要落在的显示器"（可用区域中心）取有效 DPI，避免 175% 缩放下默认窗口过小遮挡控件。
+        float dpi = PInvoke.GetDpiForWindow(new HWND(WindowNative.GetWindowHandle(this))) / 96f;
+        float monitorDpi = GetDpiForPoint(work.X + work.Width / 2, work.Y + work.Height / 2);
+        if (monitorDpi > 0.01f) dpi = monitorDpi;
+        if (dpi <= 0.01f) dpi = 1f;
+
+        int defaultWidth = (int)Math.Round(defaultWidthDip * dpi);
+        int defaultHeight = (int)Math.Round(defaultHeightDip * dpi);
+        // 小屏幕（分辨率/缩放较小时）默认值不得超出可用区域
+        defaultWidth = Math.Min(defaultWidth, work.Width);
+        defaultHeight = Math.Min(defaultHeight, work.Height);
+        int minWidth = (int)Math.Round(minWidthDip * dpi);
+        int minHeight = (int)Math.Round(minHeightDip * dpi);
+        // 下限不允许超过屏幕可用区域
+        minWidth = Math.Min(minWidth, work.Width);
+        minHeight = Math.Min(minHeight, work.Height);
+        // 供 WM_GETMINMAXINFO 拦截手动缩放时使用（物理像素）
+        _minTrackWidth = minWidth;
+        _minTrackHeight = minHeight;
 
         int width = defaultWidth;
         int height = defaultHeight;
@@ -356,8 +510,8 @@ public sealed partial class MainWindow : Window
         if (savedVisible)
         {
             // 显示器变小/分辨率降低时收缩并钳制，避免窗口部分移出屏幕难以取回
-            width = Math.Min(s.WindowWidth, work.Width);
-            height = Math.Min(s.WindowHeight, work.Height);
+            width = Math.Clamp(s.WindowWidth, minWidth, Math.Max(minWidth, work.Width));
+            height = Math.Clamp(s.WindowHeight, minHeight, Math.Max(minHeight, work.Height));
             x = Math.Clamp(s.WindowX, work.X, Math.Max(work.X, work.X + work.Width - width));
             y = Math.Clamp(s.WindowY, work.Y, Math.Max(work.Y, work.Y + work.Height - 100));
         }
@@ -374,6 +528,8 @@ public sealed partial class MainWindow : Window
     {
         // 真正退出：清理托盘与设置订阅
         TrayIconService.Destroy();
+        TrayIconService.OnToggleRecording = null;
+        TrayIconService.RecordingMenuTextProvider = null;
         SettingsService.Changed -= OnSettingsChangedForTray;
         AppWindow.Closing -= OnAppWindowClosing;
 
@@ -386,6 +542,11 @@ public sealed partial class MainWindow : Window
         // 悬浮窗还开着时关主窗口：先收掉悬浮窗（内部会保存位置），再落盘挂起的设置
         _floatWindow?.Close();
         _floatWindow = null;
+        _statsChartWindow?.Close();
+        _statsChartWindow = null;
+        ViewModel.Stats.StatsFloatVisibilityRequested -= OnStatsFloatVisibilityRequested;
+        ViewModel.Stats.LiveSampleAdded -= OnStatsLiveSampleAdded;
+        SettingsService.Current.PropertyChanged -= OnFloatSettingsPropertyChanged;
 
         var s = SettingsService.Current;
         s.HasWindowBounds = true;
@@ -412,7 +573,8 @@ public sealed partial class MainWindow : Window
     private void SetupHotKey()
     {
         var hwnd = WindowNative.GetWindowHandle(this);
-        SetWindowSubclass(hwnd, _subclassProc, (UIntPtr)1, IntPtr.Zero);
+        if (!SetWindowSubclass(hwnd, _subclassProc, (UIntPtr)1, IntPtr.Zero))
+            TrayIconService.Diag($"SetWindowSubclass 失败 hwnd=0x{(long)hwnd:X} err={Marshal.GetLastWin32Error()}");
         RegisterCurrentHotKey();
         SettingsService.Changed += OnSettingsChangedForHotKey;
     }
@@ -475,6 +637,14 @@ public sealed partial class MainWindow : Window
         {
             // 托盘图标回调：左键恢复窗口，右键弹菜单
             TrayIconService.HandleMessage(wParam, lParam);
+        }
+        else if (msg == WM_GETMINMAXINFO && _minTrackWidth > 0 && _minTrackHeight > 0)
+        {
+            // 限制手动缩放下限，避免窗口被拖到遮挡"心率统计"页的曲线/卡片/记录列表
+            var mmi = Marshal.PtrToStructure<MINMAXINFO>(lParam);
+            if (mmi.ptMinTrackSize.X < _minTrackWidth) mmi.ptMinTrackSize.X = _minTrackWidth;
+            if (mmi.ptMinTrackSize.Y < _minTrackHeight) mmi.ptMinTrackSize.Y = _minTrackHeight;
+            Marshal.StructureToPtr(mmi, lParam, false);
         }
         return DefSubclassProc(hwnd, msg, wParam, lParam);
     }
