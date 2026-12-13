@@ -1,3 +1,4 @@
+# Temporarily disabled. Rename this file back to dependabot-auto-merge.yml to re-enable.
 name: Dependabot Auto-Merge
 # 当 Dependabot 打开或更新 PR 时触发
 on:
